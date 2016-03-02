@@ -1,0 +1,149 @@
+h1. User's guide
+
+h2. Getting started
+
+h3. Introduction
+
+NetBlox is an extendible Java-based tool for studying networks and communities (grouped network nodes), both overlapping and not, and exploring the algorithms that work with them (their implementations, of course). As a system it is designed to deal with a number of tasks:
+* generation of parametrised graphs (or rather graph provision: the user can upload already existing graphs to run computations on them);
+* graph mining;
+* evaluation of numeric characteristics for a graph, groups of its nodes or minining algorithms results;
+* gathering performance statistics for graph mining algorithms;
+* plotting the computed and gathered statistics (numeric characteristics);
+* graphs visualisation (with or without communities).
+
+The specific tasks to run are specified via scenario files. The execution process is directed by NetBlox principal (host) module. All graph algorithms (graph generation/provision and mining, characterictis computation) are implemented as plug-ins, which are the basic unit of system extendibility, and new algorithms can be easily added to the system (see below).
+
+The development of the system (and provided algorithms) was done under Ubuntu 12.04, JDK 1.7. Tests have been run for this environment and under Windows 7 (also JDK 1.7).
+
+h3. Installation (pre-launch)
+
+To run NetBlox you need only Java Runtime Environment (JRE) version 1.7 or above to be installed on your computer. Different plug-ins for graph algorithms can have their own additional requirements, see their documentation.
+The user can launch NetBlox from an IDE or as a standalone application (a compiled binary with plug-ins, from command line). In both cases he will need to take care about the plug-ins for graph algorithms to have been registered in the system (see below). He also will need to create (modify provided) xml configuration file, that contains some launch properties NetBlox will need. This file can stay in NetBlox root folder, or the user can pass the path to it at the moment of launch (see below). Plug-ins can have their own configuration files, see their documentation.
++netblox.properties.xml+ is the main launch configuration file for the tool. Its fields are:
+* @<forExternalLaunches/>@ - this is a section that contains fields with properties for launching external apps (can be used by NetBlox itself and by its plug-ins). Those subfields are:
+•• @<jvm_xms/>@, @<jvm_xmx/>@ - JVM parameters with which some of the external algorithms implementations will be launched.
+* @<graphFilesRoot/>@ - path to the root folder for generated networks, result plots and visualisations;
+* @<tempFolder/>@ - path to the folder where NetBlox can write down some temporary, intermediate results;
+* @<logsFolder/>@ - to this folder NetBlox can write some logs (especially from external apps used by plug-ins);
+* @<language/>@ - a short code for the language that should be used for the labels on plots and graph visualisations; it must be the same as the one used in the suffix of resource bundles file name (the one that contains translations for the corresponding language; for example “ru” for russian language; see more information below);
+* @<charset/>@ - must be used in case when it is necessary to specify the format of the resource bundle file with translations (is empty by default).
+
+The user can also specify his own translations of labels on plots and visualisations for any language. To do this he must correct the provided language files or create new ones (see the corresponding section of the guide).
+
+h3. Plug-ins
+
+All graph algorithms for NetBlox are implemented in plug-ins. NetBlox supports java plug-ins using Eclipse RCP as plug-in framework. See its documentation for plug-ins creation instructions. A simple NetBlox plug-in normally must extend two extension points: an extension for one of graph algorithm types (graph generation/uploading; graph mining; characteristics and measures computation) and a parser extension that will be parsing the corresponding section of scenario (more information in the [[Developer's guide]]). One plug-in can contain implementations for a number of different algorithms.
+A user can launch NetBlox as a standalone application (with precreated launcher) or from IDE. In both cases he needs to add and register plug-ins that NetBlox may need during the execution of a scenario beforehands (see more information about scenario in UI section of this guide).
+In case of launching as a standalone application it is necessary to put the plug-in *.jar (together with additional files that the plug-in may need) to the +./plugins/+ directory in NetBlox application root folder. It is also necessary to add the relative path to *.jar inside this plugins directory to the application configuration file: +./configuration/config.ini+ (as one of values of _osgi.bundles_ parameter; format: “reference\:file\:relative_path_to_jar_file.jar@4”).
+For launching an application with plug-ins from IDE see the IDE instructions.
+
+h3. Data format
+
+If the user provides graphs and communities to be used by NetBlox, they should respond to the data format.
+Graphs should be presented in separate files as edge lists; a single edge is represented by a pair of nodes separated by a whitespace (space or tab symbol), an edge per line (“edge list”). A node is described by a unique integer ID. If the graph is directed, first comes the node from which the edge grows. If the graph is weighted, the weight comes on the same line after the nodes, separated by a whitespace.
+In communities file a community is represented by the set of its nodes, one community per line, nodes' IDs separated by whitespaces.
+
+h3. Output and Multiple languages support
+
+The current version of NetBlox presents the results of computations to a user in two formats: plots with computed or gathered characteristics, statistics and measures; graphs and groups of nodes visualisations (they are put to corresponding subdirectories of <graphFilesRoot/> directory, specified in +netblox.properties.xml+ ). The data in both formats is accompanied by labels, which can be translated to different languages (NetBlox supports a mechanism for that).
+All the labels can be divided into two categories: those common for the NetBlox system as a whole (e.g. performance statistics names), and those specific for plug-ins (e.g. names of algorithm parameters, names of measures). The translation of the latter is done by plug-ins (more about this in [[Developer's guide]]). The translations for the former are provided by NetBlox itself in resource bundle files that are stored inside the +./resources/+ folder (that's inside the NetBlox root directory; in the case of standalone application it is packed in the NetBlox *.jar, which is the main (host) plug-in of the application). By default english and russian languages are supported.
+
+
+h2. User interface
+
+Everything in this section of the guide is decribed for the case of standalone application, but stays mostly true for a launch from IDE. If there're significant differences, they will be mentioned separately.
+
+h3. Launch
+
+NetBlox application is launched from command line, from its directory. All the control over NetBlox is via scenario files. There's only one parameter required to launch the application: path to scenario file. A single launch is the execution of a single scenario specified in a file (a scenario can comprise several tasks, see bellow).
+The launch command looks like this:
+> ./netblox xml.scenario.file.path [-conf xml.netblox.properties.configuration.file.path]
+The unobligate key @-conf@ introduces the path to properties configuration file (*.xml) to use instead of default +netblox.properties.xml+ .
+
+h3. Control
+
+NetBlox is launched from command line. All the control of the process is via XML scenario files. One file describes one scenario (@<scenario/>@), which can consist of several tasks (@<task/>@). A task is defined by its goal, which is specified as an attribute of XML tag: @<task goal="task_goal">@ . The goal will be one of the following:
+* none – no goal, the task won't be executed;
+* mining – mine the graph by algorithms from corresponding section, save the results;
+* performance – gather performance statistics (execution time in current version) for graph generation or graph mining process (the former if there's no @<graphMining/>@ section in the task (see below), the latter otherwise), plot them;
+* measures – compute the measures and statistics specified in the corresponding section (see below), plot the results;
+* graphVisualisation – visualise the network with its communities.
+
+The @<task/>@ contains several sections, among which the @<graphs/>@ is obligatory, while others depend from the task goal. Further all the sections are described.
+
+@<graphs/>@ and @<graphMining/>@ sections of @<task/>@ (see below) contain multiple descriptions of graphs (on which the computations will be run) and graph mining algorithms. Each individual description of a graph/algorithm is enclosed by corresponding tag with attributes (@<graph/>@, @<algorithm/>@). Inside such a tag there can be subtags with graph/algorithm parameters values. These parameters values can be varying inside a single description (one of the purposes of NetBlox is to allow handy automatised computations over rows of parameters values). The parsing of graph/algorithm descriptions is done by the implementing plug-ins, but NetBlox offers plug-in developers a standardised way of describing (and an instrument for parsing; see [[Developer's guide]]) varying parameters. If nothing is said additionally about that in the documentation for a specific plug-in then the user should assume that the plug-in supports that format of describing variations (but the plug-in documentation must state explicitly which parameters are variable at all!). See the description of the format in next few lines.
+When a user wants to use a *varying parameter* (with numeric values) for a graph/algorithm in his scenario task he must add a _varId_ attribute to the parameter tag; by its string (alphanumeric) value he will reference such parameter from @<plot/>@s descriptions. There're two ways the user can describe a variation:
+# Explicitly. In this case the user specifies the attribute _explicitValuesOrRange_ = "values", and inside the parameter tag he enumerates the values that NetBlox will put in computations for this parameter. The values are to be separated by semicolons (';').
+# As a range in which all values with some step are taken. The attribute _explicitValuesOrRange_  equals "range" in this case, and the user has to specify two more attributes: _range_ and _step_ . In _range_ there must be two values, separated by a semicolon (';'), that are the borders for the range; _step_ contains a single value. NetBlox will use in turn all the values for the parameter starting from the left border and then adding the step value until the result crosses the right border.
+
+*@<graphs/>@* section serves to describe the graphs (more precisely networks and sets of groups of their nodes) the user will be working with. It consists of several @<graph/>@ subsections, that describe graphs of one type. A @<graph>@ tag necessarily has two attributes: _id_ (will be used to refer to this graph in plot description sections, must be alphanumeric) and _type_ . The latter must have the value that is specified in +plugin.xml+ file of the plug-in that will provide the graphs of this type (_scenaryName_ attribute of <parser> tag for the corresponding extension in that file). This file must be packed inside @*@.jar archive with the exported plug-in.
+Inside the @<graph/>@ subsections there're tags for specific algorithm parameters. See their descriptions in provided plug-ins documentation.
+In addition to obligatory attributes the @<graph>@ tag can contain two boolean ones that can be omitted: _directed_, _weighted_. By default a graph is considered undirected and unweighed.
+Besides the tags, specific for each graph type, there's also a number of tags inside @<graph/>@ that are common for all types (almost all can be omitted when unnecessary). Plug-ins must care about implementing the parsing of these tags (NetBlox provides instruments to help the developers); they can use different names, but must mention that in their documentation and must support all the functionality:
+@<reference/>@ - the name (or relative path) of the file with reference set of groups of nodes (e.g. reference communities that can be used to compute quality measures for GCD algorithms);
+@<external/>*, **@ - a set of files with externally provided sets of groups of nodes (covers) is listed under this tag; each file name (or path) is surrounded by separate @<setOfGroupsFile/>@ tag; measures and statistics are computed for these sets of groups of nodes;
+@<externalForMining/>*, **@ - the same thing as above (with paths to files listed in @<setOfGroupsFile/>@ subtags), but these sets of groups of nodes are used by graph mining algorithms that require them (for example when a user wants to explore the properties of NMI or some similar measure and implements it as a graph mining plug-in);
+@<attributes/>**@ - the name of the file with attributes (can be used for computing some measures);
+@<generationNumbers/>*, **@ - specifies the number of generations to use if the user wants to get the result averaged by several graph generations (is actual for cases when there's a random factor in graph generation process); this parameter is handled by NetBlox as a usual varying parameter (in most senses), the +number of values+ here is the number of times the generation process will be launched.
+
+*@<graphMining/>@* section describes the algorithms that do some graph mining in the network (discover communities, find shortests paths, compare sets of groups of nodes, etc.). It consists of @<algorithm/>@s. Each @<algorithm/>@ has two attributes: _id_ (will be used to refer to this algorithm in plot description sections, must be alphanumeric) and _name_ . The latter defines which exactly mining algorithm should be used. As in the case of type attribute of <graph> tag, the name must have the value that is specified in +plugin.xml+ file of the plug-in that implements the required algorithm (_scenaryName_ attribute of <parser> tag again); that file is to be packed in @*@.jar with the plug-in.
+Inside each <algorithm/> there can be tags with values of parameters for the algorithm (see implementing plug-ins documentation). Also all algorithms can be launched several times so as to gather and average statistic results along several launches on same graph. For that the user needs to use a special tag inside <algorithm/>:
+* @<launchNumbers/>*, **@ - it is used in the same way as @<generationNumbers/>@ for graphs, only describes the number of times the algortihm will be run. The plug-in must take care about this tag to be parsed (but NetBlox provides instrument for that, see [[Developer's guide]]).
+
+The current version of NetBlox supports graph mining plug-ins that mine their data from graphs themselves (e.g. GCD or shortest path search), from graphs with a set of groups of nodes (a cover by communities; e.g. an algorithm that evaluates some properties of such a cover) or from graphs with a collection of sets of groups of nodes (e.g. compares two sets of groups). All the data on which those algorithms are to be launched is described in @<graphs/>@ section inside @<graph/>@ tags (both the graph itself and the sets of groups of nodes for mining). More information in specific plug-ins documentation.
+The results of graph mining plug-ins work will be accepted by NetBlox if they are represented in one of the following formats:
+# graph edges – a path in the original graph or a totally new graph, it can be assessed later by the plug-ins, called in @<measures/>@ section of scenario;
+# sets of graph edges – they represent the structure of several graphs (or several paths in one graph); such results of graph mining are accepted by NetBlox, but the further work with them is not supported in current version (that is left for further versions);
+# groups of nodes – for example communities discovered by GCD algorithms; they can be assessed by algorithms from @<measures/>@ section;
+# numeric characteristics (for example some characteristic statistics that are mined from a cover by communities, or a result of comparison of several sets of groups of graph nodes) – they can also be further evaluated by algorithms from @<measures/>@ section (or they can be passed directly to the plotting subsystem by a special plug-in, see the Guide for provided plug-ins).
+
+*@<measures/>@* section describes, as its name says, the measures and statistics that can be computed for graphs and sets of groups of nodes (both provided and discovered). Every single measure/numeric characteristic to be computed is described by a tag @<measure/>@ inside this section; the concrete algorithm is specified by this tag's attribute _name_ . As in case of @<graph/>@s and @<algorithm/>@s from previous sections, the name must have the value that is specified in +plugin.xml+ file of the plug-in that implements the required numeric characteristic computation (_scenaryName_ attribute of @<parser>@ tag); that file is to be packed in @*@.jar with the plug-in.
+Numeric characterictis from this section are computed in current version of NetBlox for the data of three type: graphs (set of graph edges; a path in a graph also falls into this category), sets of groups of nodes (like a cover of a graph by communities), other numeric characteristics (mined at the previous stage; they can be further assessed now). Which data will be used for computations exactly is defined by which data type is required by the characterictis extension point plug-in and which data is present in the system after the execution of previous instructions in the scenario @<task/>@:
+# if the required data has been computed during the graph mining stage then run characteristics computation for that data;
+# run the characteristics computation for the graph itself and sets of groups of its nodes that are provided in files listed inside the @<external/>@ tag for this graph.
+Also some characteristics (for example GCD quality measures) may require a reference set of groups of nodes for their computation. The sets of groups named in @<reference/>@ tag for each graph are passed in this case to the requesting plug-in (these sets are either generated with the graph or are provided with uploaded external graphs).
+
+Several *@<plot/>@* tags will describe the plots to be drawn for measures and statistics (computed and gathered). They are on the same layer of XML as the previously mentioned major sections. A @<plot/>@ tag can have several attributes (all of which can be omitted):
+# _name_ – will be used as part of the name of plot file.
+# _scale_ – describes the axes' scale of the plot; can be:
+• simple – no special scale;
+• xlog10 – the x-axis will be drawn in log10 scale;
+• ylog10 – the y-axis will be drawn in log10 scale;
+• log10 – both axes will be drawn in log10 scale.
+# _style_ – the style of the plot; can be:
+• line – simple lines will be drawn; this is the only style in which all types of measures can be drawn (currently);
+• step – the plot will be drawn as a step diagram;
+• scatter – scatter plot will be drawn;
+• bar – a bar chart will be drawn, the visual image will differ for different types of measures;
+• hist – a histogram will be drawn, the visual image may differ for different types of measures.
+# _aggregation_ – this attribute is actual only for drawing communities statistics, when a separate value is computed for each community in the cover, it tells the system how to aggregate them (by default they will be aggregated in distributions of values); besides the default value the user can choose it to be:
+• none – not to aggregate values;
+• cumulativeAverage – draw the cumulative average of the values.
+# _showGraphsData_ – this attribute can be either @true@ or @false@ ; it tells the system whether to display data about graphs on the plot.
+# _showLegend_ – the boolean attribute that tells NetBlox whether to draw the legend for plot.
+# _plotIncludesZero_ – another boolean attribute that specifies whether the zero point is to be included into the plot range or not.
+
+Inside @<plot/>@ the user needs to describe some other plot parameters by tags:
+# @<width/>@, @<height/>@ - they are actual only for plotting some of graph and communities statistics; depending from which measure or statistic is plotted, NetBlox chooses to use PDF or PNG format for output, and with these tags the user can specify the width and height of plot images in case of PNG output.
+# @<x/>@ - tells NetBlox which parameters variation from previous sections should be put along the x-axis of the plot; this really has sense only for the plots when there exists a single value for one set of parameters (graph and cover), not when the measure has separate values for each community or a distribution of values; inside this tag there must be the same string value as in _varId_ attribute of the chosen parameter.
+# @<line/>@ - the only obligatory subtag of @<plot/>@, as it describes specific lines (or other objects) that will be drawn; it has an attribute _label_ that will be used for the plot legend; it also contains some tags inside itself that specify what exactly will be drawn:
+• @<graph/>@ - tells the system the results for which graph description from @<graphs/>@ section should be drawn; must contain the string value from _id_ attribute of the corresponding @<graph/>@ from @<graphs/>@ section;
+• @<algorithm/>@ - the same as above but for @<algorithm/>@s from @<graphMining/>@ section; should be omitted when drawing plots for statistics computed on provided and not discovered covers;
+• @<fix/>@ - there can be several such tags inside @<line/>@, the fix specific values for parameters that are described as varying in @<graphs/>@, -@<preliminary/>@- and @<graphMining/>@ sections; as a matter of fact all such parameters must be either chosen for the 1st plot dimension by @<x/>@ tag (see above), chosen for the values to be averaged over it (tag @<average/>@, see below) or fixed by @<fix/>@ tag; to fix a parameter value the user puts that value inside the tag and tells the system which exactly parameter he is fixing via _varId_ attribute (it must contain the same value as the corresponding attribute of the parameter in previous sections);
+• @<average/>**@ - tells NetBlox to plot values averaged over some parameters variations; inside the tag contains the string _varId_ attribute values of the corresponding parameters divided by semicolons; can be omitted.
+
+*@<visualisation/>@* is a section that describes graph visualisation for the corresponding task. There can be several descriptions in a row. A single description xml-tag has several attributes:
+# _graph_ – a boolean attribute that tells NetBlox whether to visualise the whole graph; can be omitted, default is false;
+# _communities_ – a boolean attribute that tells NetBlox whether to visualise the communities; can be omitted, default is false;
+# _method_ – an obligatory attribute that specifies which visualisation method to use; currently two visualisation methods are implemented:
+• matrix – the plot is a matrix whose vertical coordinate (horizontal rows) represents just a list of all clusters of the cover of the visualised graph; the horizontal coordinate shows the nodes of those very clusters, grouped by cluster; the coloured points of the matrix in each row tell about the presence of nodes of the cluster in that row in all the clusters that had been allocated along the horizontal axis; this method is not suitable for large covers (with over 100-150 clusters);
+• clustersGraph – draws a metagraph whose nodes represent clusters in the original graph, while edges correspond to the overlap between clusters.
+
+The visualisation description contains one obligate inner tag: @<exportFilename/>@. It is the base for the name of the file with the drawn visualisation picture, that will be put to the ./visualisationResults/ subdirectory of data root directory (as specified in the NetBlox properties file, @<graphFilesRoot/>@ tag).
+The user can specify values for two more tags: @<minimalOverlapVisualised/>@ stands for the number of nodes that there must be in the overlap between communities, so that an edge would be drawn on the clusters graph; @<nodesSizeCorrectionCoefficient/>@ serves for normalising the sizes of the painted nodes.
+
+***
+
+@*@ - these parameters can be described as varying.
+@**@ - these parameters can be omitted.
