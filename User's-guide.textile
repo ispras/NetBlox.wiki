@@ -66,7 +66,12 @@ NetBlox is launched from command line. All the control of the process is via XML
 * mining – mine the graph by algorithms from corresponding section, save the results;
 * performance – gather performance statistics (execution time in current version) for graph generation or graph mining process (the former if there's no @<graphMining/>@ section in the task (see below), the latter otherwise), plot them;
 * measures – compute the measures and statistics specified in the corresponding section (see below), plot the results;
-* graphVisualisation – visualise the network with its communities.
+* graphVisualisation – visualise the network with its communities;
+* clear – erase the elements in the storage that match exactly the combinations of parameters in the task; if @<measures/>@ section (see below) is described then remove corresponding measures (statistics), otherwise if @<graphMining/>@ section is specified then delete the results of graph mining and all the data computed on those results, elsewise in case only graphs are described then remove the graphs and everything that was computed on them;
+* clearall – remove everything from the storage that falls under the restrictions of parameter values specified in the task.
+
+The @<task/>@ tag can have another (unobligatory) attribute _recompute_ which can take one of the following values: "no" (default), "measures", "mining", "graphs". Even if the computations described in the task were done before and their results were stored in the storage, they will be run again with this option (if _recompute_ equals any of the listed values but "no"). The recomputations will be launched at the specified level: "measures" will bring the recomputation of just measures and stats; "mining" will result in relaunching the graph mining algorithms (all data computed on previous results is considered obsolete and will be removed); "graphs" will make the system to generate the graphs anew (when possible; old graph mining and stats results will be erased).
+
 
 The @<task/>@ contains several sections, among which the @<graphs/>@ is obligatory, while others depend from the task goal. Further all the sections are described.
 
@@ -133,15 +138,25 @@ Inside @<plot/>@ the user needs to describe some other plot parameters by tags:
 • @<fix/>**@ - there can be several such tags inside @<line/>@, the fix specific values for parameters that are described as varying in @<graphs/>@, -@<preliminary/>@- and @<graphMining/>@ sections; as a matter of fact all such parameters must be either chosen for the 1st plot dimension by @<x/>@ tag (see above), chosen for the values to be averaged over it (tag @<average/>@, see below) or fixed by @<fix/>@ tag; to fix a parameter value the user puts that value inside the tag and tells the system which exactly parameter he is fixing via _varId_ attribute (it must contain the same value as the corresponding attribute of the parameter in previous sections);
 • @<average/>**@ - tells NetBlox to plot values averaged over some parameters variations; inside the tag contains the string _varId_ attribute values of the corresponding parameters divided by semicolons; can be omitted.
 
-*@<visualisation/>@* is a section that describes graph visualisation for the corresponding task. There can be several descriptions in a row. A single description xml-tag has several attributes:
-# _graph_ – a boolean attribute that tells NetBlox whether to visualise the whole graph; can be omitted, default is false;
-# _communities_ – a boolean attribute that tells NetBlox whether to visualise the communities; can be omitted, default is false;
-# _method_ – an obligatory attribute that specifies which visualisation method to use; currently two visualisation methods are implemented:
+*@<visualisation/>@* is a section that describes graph visualisation for the corresponding task. There can be several descriptions in a row, each of which will be applied to all suitable data in current task. A single description xml-tag has several attributes:
+# _graph_ – a boolean attribute that tells NetBlox whether to draw a graph or not (so a user gets substructures painted over a graph or separately); can be omitted, default is @false@.
+# _substructures_ –  tells whether and how to visualise graph substructures (subgraphs, communities, etc.); can be omitted; can have following values:
+• no – draw just a graph, if the corresponding attribute is true; default value;
+• oneFile – draw all comunities in one files (either with the underlying graph or without);
+• multiFiles – draw each community in a separate file.
+# _method_ – an obligatory attribute that specifies which visualisation method to use; currently three visualisation methods are implemented:
+• force – visualise the graph(s) using a force-directed layout ForceAtlas2;
 • matrix – the plot is a matrix whose vertical coordinate (horizontal rows) represents just a list of all clusters of the cover of the visualised graph; the horizontal coordinate shows the nodes of those very clusters, grouped by cluster; the coloured points of the matrix in each row tell about the presence of nodes of the cluster in that row in all the clusters that had been allocated along the horizontal axis; this method is not suitable for large covers (with over 100-150 clusters);
 • clustersGraph – draws a metagraph whose nodes represent clusters in the original graph, while edges correspond to the overlap between clusters.
 
+Each visualisation description is applied (if possible) to all the results of @<graphMining/>@ section and to the data provided via @<external/>@ tag of a @<graph/>@ description.
+
 The visualisation description contains one obligate inner tag: @<exportFilename/>@. It is the base for the name of the file with the drawn visualisation picture, that will be put to the ./visualisationResults/ subdirectory of data root directory (as specified in the NetBlox properties file, @<graphFilesRoot/>@ tag).
-The user can specify values for two more tags: @<minimalOverlapVisualised/>@ stands for the number of nodes that there must be in the overlap between communities, so that an edge would be drawn on the clusters graph; @<nodesSizeCorrectionCoefficient/>@ serves for normalising the sizes of the painted nodes.
+The user can specify values for several more tags:
+* @<minimalOverlapVisualised/>@ stands for the number of nodes that there must be in the overlap between communities, so that an edge would be drawn on the clusters graph;
+* @<nodesSizeCorrectionCoefficient/>@ serves for normalising the sizes of the painted nodes for the "force" and "clustersGraph" methods;
+* @<repulsionCoefficient/>@, @<gravityCoefficient/>@, @</normalisedEdgeWeightInfluence>@ set the parameters of ForceAtlas2 layout algorithm that is used in "force" method;
+* @<background/>@ is also for the "force" method and it allows the user to change the color of background of a visualisation (may sometimes be necessary to get better contrast); the possible values are _black_ (default), _darkgray_, _gray_, _white_.
 
 ***
 
